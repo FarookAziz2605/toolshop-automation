@@ -31,4 +31,8 @@ export class ProductPage {
     }
     
 
+
+    async selectProduct(locator) {
+        await locator.click();
+    }
 }
