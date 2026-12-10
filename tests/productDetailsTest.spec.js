@@ -1,3 +1,4 @@
+
 import {test, expect} from '../fixtures';
 import { ProductPage } from '../Pages/ProductPage';
 import { ProductDetailsPage } from '../Pages/ProductDetailsPage';
@@ -83,7 +84,7 @@ test ('PD-004 — Verify default quantity', async (
 
         const quantity = await getQuantity(productDetails.quantity);
 
-        expect(quantity).toBeGreaterThanOrEqual(1);
+        await expect(productDetails.quantity).toHaveValue('1');
     
 });
 
@@ -247,5 +248,3 @@ test('PD-011 — Verify Add to Compare', async(
         await productDetails.moreInformation.first().click();
         
     });
-
-

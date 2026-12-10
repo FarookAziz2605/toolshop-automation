@@ -5,7 +5,18 @@ import { ProductPage } from './Pages/ProductPage';
 import { ProductDetailsPage } from './Pages/ProductDetailsPage';
 
 export const test = base.extend({
-    //Fixture 1 which always goes to login page
+
+    guestHome: async({page}, use) => {
+
+        const productPage = new ProductPage(page);
+
+        await page.goto('/');// If baseURL is configured
+        await expect(productPage.productContent.first()).toBeVisible();
+
+        await use(productPage);
+        
+    },
+
     loginPage: async({page}, use) => {
         const loginPageObject = new LoginPage(page);
         await loginPageObject.goto();
