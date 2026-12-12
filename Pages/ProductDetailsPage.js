@@ -1,3 +1,5 @@
+import { expect } from "@playwright/test";
+
 export class ProductDetailsPage {
     constructor (page) {
         this.productName= page.locator('[data-test="product-name"]');
@@ -46,6 +48,8 @@ export class ProductDetailsPage {
         const product = this.favouriteCard.filter({hasText: productName});
 
         await product.locator(this.delete).click()
+
+        await expect(product).toHaveCount(0);
 
     }
 
