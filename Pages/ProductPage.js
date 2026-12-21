@@ -52,6 +52,11 @@ export class ProductPage {
 
         //Eco badge
         this.ecoBadge = '[data-test="eco-badge"]'
+
+        //Sorting
+        this.sortDropdown = page.locator('[data-test="sort"]');
+        
+
     }
 
     async goHome() {
@@ -220,6 +225,76 @@ export class ProductPage {
 
     async clearFilters() {
         await this.resetFilter.click();
+    }
+
+    async applySort(sortValue) {
+
+        const [response] = await Promise.all([
+            this.page.waitForResponse(response => {
+
+                const request = response.request();
+
+                if (
+                    response.url() !== 'https://api.practicesoftwaretesting.com/products' ||
+                    request.method() !== 'QUERY' ||
+                    response.status() !== 200
+                ) {
+                    return false;
+                }
+
+                const payload = request.postDataJSON();
+
+                return payload?.sort === sortValue &&
+                    payload?.page === '0';
+            }),
+
+            this.sortDropdown.selectOption(sortValue)
+        ]);
+
+        const result = await response.json();
+        const products = result.data;
+
+        expect(products.length).toBeGreaterThan(0);
+
+        const names = products.map(product => product.name.trim());
+
+        await expect(this.titleContent).toHaveText(names);
+    }
+
+    async goToNextSortedPage(sortValue, pageNumber) {
+
+        const [response] = await Promise.all([
+            this.page.waitForResponse(response => {
+
+                const request = response.request();
+
+                if (
+                    response.url() !== 'https://api.practicesoftwaretesting.com/products' ||
+                    request.method() !== 'QUERY' ||
+                    response.status() !== 200
+                ) {
+                    return false;
+                }
+
+                const payload = request.postDataJSON();
+
+                
+
+                return payload?.sort === sortValue &&
+                    payload?.page === String(pageNumber);
+            }),
+
+            this.goToNextPage()
+        ]);
+
+        const result = await response.json();
+        const products = result.data;
+
+        expect(products.length).toBeGreaterThan(0);
+
+        const names = products.map(product => product.name.trim());
+
+        await expect(this.titleContent).toHaveText(names);
     }
 }
 

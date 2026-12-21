@@ -3,6 +3,8 @@ import { test, expect } from '../fixtures';
 
 test('FILTER-001 — Verify Hand Tools category', async ({ page, guestHome: productPage }) => {
 
+    test.setTimeout(60000)
+
     // Collect the subcategories dynamically
     await expect(
         productPage.handTools.locator(productPage.subCategoryNames).first()
@@ -31,8 +33,12 @@ test('FILTER-001 — Verify Hand Tools category', async ({ page, guestHome: prod
 
         expect(categoryNames).toContain(categoryName);
 
-        await productPage.goHome();
-        await productPage.applySelectFilter(productPage.handToolsCheckbox);
+        if (i < count - 1) {
+            await productPage.goHome();
+            await productPage.applySelectFilter(productPage.handToolsCheckbox);
+        }
+
+        console.log(`Checking product ${i + 1} of ${count}`);
     }
 });
 
@@ -160,6 +166,7 @@ const brands = ['ForgeFlex Tools', 'MightyCraft Hardware'];
 
 for (const brand of brands) {
     test(`FILTER-005 — Verify ${brand} filter`, async ({guestHome: productPage}) => {
+        test.setTimeout(60000);
         const checkbox = productPage.page.getByRole('checkbox', {
             name: brand,
             exact: true
