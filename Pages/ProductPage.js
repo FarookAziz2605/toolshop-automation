@@ -55,7 +55,23 @@ export class ProductPage {
 
         //Sorting
         this.sortDropdown = page.locator('[data-test="sort"]');
-        
+
+        //search
+        this.searchInput = page.locator('#search-query');
+        this.searchButton = page.locator('[data-test="search-submit"]');
+
+        //Price Range
+        this.minSlider = page.getByRole('slider', {
+            name: 'ngx-slider',
+            exact: true
+        });
+
+        this.maxSlider = page.getByRole('slider', {
+            name: 'ngx-slider-max',
+            exact: true
+        });
+        this.min = null;
+        this.max = null;
 
     }
 
@@ -278,10 +294,8 @@ export class ProductPage {
 
                 const payload = request.postDataJSON();
 
+                return payload?.sort === sortValue && payload?.page === String(pageNumber);
                 
-
-                return payload?.sort === sortValue &&
-                    payload?.page === String(pageNumber);
             }),
 
             this.goToNextPage()
@@ -295,6 +309,120 @@ export class ProductPage {
         const names = products.map(product => product.name.trim());
 
         await expect(this.titleContent).toHaveText(names);
+    }
+
+    async searchProduct(productName) {
+
+        await this.searchInput.fill(productName);
+
+        const [response] = await Promise.all([
+            this.page.waitForResponse(response => {
+
+                const request = response.request();
+
+                if (
+                    response.url() !== 'https://api.practicesoftwaretesting.com/products/search' ||
+                    request.method() !== 'QUERY' ||
+                    response.status() !== 200
+                ) {
+                    return false;
+                }
+
+                const payload = request.postDataJSON();
+
+                return payload?.q === productName;
+
+            }),
+
+            this.searchButton.click()
+        ]);
+
+    }
+
+    async getPriceRange() {
+        this.min = Number(await this.minSlider.getAttribute('aria-valuenow'));
+        this.max = Number(await this.maxSlider.getAttribute('aria-valuenow'));
+    }
+
+    async getPixelsPerDollar() {
+
+        await this.getPriceRange();
+
+        await this.minSlider.click({ trial: true });
+        await this.maxSlider.click({ trial: true });
+
+        const minBox = await this.minSlider.boundingBox();
+        const maxBox = await this.maxSlider.boundingBox();
+
+        const distance = maxBox.x - minBox.x;
+        const priceDifference = this.max - this.min;
+
+        return distance / priceDifference;
+    }
+
+    async moveSlider(slider, targetValue, pixelsPerDollar) {
+
+        await slider.click({ trial: true });
+
+        const currentValue = Number(
+            await slider.getAttribute('aria-valuenow')
+        );
+
+        const distance = (targetValue - currentValue) * pixelsPerDollar;
+
+        const box = await slider.boundingBox();
+
+        const centerX = box.x + box.width / 2;
+        const centerY = box.y + box.height / 2;
+
+        await this.page.mouse.move(centerX, centerY);
+        await this.page.mouse.down();
+        await this.page.mouse.move(centerX + distance, centerY);
+        await this.page.mouse.up();
+
+        await expect(slider)
+            .toHaveAttribute('aria-valuenow', String(targetValue));
+    }
+
+    async setPriceRange(min, max) {
+
+        const pixelsPerDollar = await this.getPixelsPerDollar();
+
+        const [response] = await Promise.all([
+            this.page.waitForResponse(response => {
+
+                const request = response.request();
+
+                if (
+                    response.url() !== 'https://api.practicesoftwaretesting.com/products' ||
+                    request.method() !== 'QUERY' ||
+                    response.status() !== 200
+                ) {
+                    return false;
+                }
+
+                const payload = request.postDataJSON();
+
+                return payload?.between === `price,${min},${max}` &&
+                    payload?.page === '0';
+            }),
+
+            (async () => {
+                await this.moveSlider(this.maxSlider, max, pixelsPerDollar);
+                await this.moveSlider(this.minSlider, min, pixelsPerDollar);
+            })()
+        ]);
+
+        const result = await response.json();
+        const products = result.data;
+
+        expect(products.length).toBeGreaterThan(0);
+
+        const names = products.map(product => product.name.trim());
+
+        await expect(this.titleContent).toHaveText(names);
+
+        await this.getPriceRange();
     }
 }
 
